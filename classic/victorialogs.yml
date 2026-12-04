@@ -1,0 +1,102 @@
+version: "3.8"
+
+# Central logging: VictoriaLogs + Vector (Docker container logs on lisa).
+# Web UI: https://logs.sellerdale.com (built-in vmui), Grafana data source "VictoriaLogs".
+# Ingest ports are published in host mode so the sender's real IP is kept:
+#   9428/tcp  HTTP API: journald (systemd-journal-upload), Vector, UI
+#   514/udp+tcp  syslog (barney, network gear, octopi printer logs)  -> source=syslog
+#   5514/udp     syslog from ESPHome devices (IoT VLAN, lisa 10.85.240.2) -> source=esphome
+
+networks:
+  traefik_traefik:
+    external: true
+
+services:
+  victorialogs:
+    image: victoriametrics/victoria-logs:v1.55.0
+    networks:
+    - default
+    - traefik_traefik
+    command:
+    - "-storageDataPath=/vlogs"
+    - "-retentionPeriod=4d"
+    - "-retention.maxDiskSpaceUsageBytes=20GiB"
+    - "-memory.allowedPercent=20"
+    - "-journald.useRemoteIP=true"
+    # UDP listeners: index 0 = :514 (generic syslog), index 1 = :5514 (ESPHome)
+    - "-syslog.listenAddr.udp=:514"
+    - "-syslog.listenAddr.udp=:5514"
+    - "-syslog.useRemoteIP.udp=true"
+    - "-syslog.useRemoteIP.udp=true"
+    - "-syslog.extraFields.udp={\"source\":\"syslog\"}"
+    - "-syslog.extraFields.udp={\"source\":\"esphome\"}"
+    - "-syslog.useLocalTimestamp.udp=false"
+    - "-syslog.useLocalTimestamp.udp=true"
+    - "-syslog.decolorizeFields.udp=[\"_msg\"]"
+    - "-syslog.decolorizeFields.udp=[\"_msg\"]"
+    - "-syslog.listenAddr.tcp=:514"
+    - "-syslog.useRemoteIP.tcp=true"
+    - "-syslog.extraFields.tcp={\"source\":\"syslog\"}"
+    - "-syslog.timezone=Europe/London"
+    environment:
+    - TZ=Europe/London
+    ports:
+    - target: 9428
+      published: 9428
+      protocol: tcp
+      mode: host
+    - target: 514
+      published: 514
+      protocol: udp
+      mode: host
+    - target: 514
+      published: 514
+      protocol: tcp
+      mode: host
+    - target: 5514
+      published: 5514
+      protocol: udp
+      mode: host
+    volumes:
+    - /mnt/docker/victorialogs/data:/vlogs
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 60s
+      placement:
+        constraints:
+        - node.role == manager
+      labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik_traefik"
+      - "traefik.http.routers.logs.rule=Host(`logs.sellerdale.com`)"
+      - "traefik.http.routers.logs.entrypoints=https"
+      - "traefik.http.routers.logs.tls=true"
+      - "traefik.http.routers.logs.tls.certresolver=resolver"
+      - "traefik.http.routers.logs.middlewares=logs-ui-redirect"
+      - "traefik.http.middlewares.logs-ui-redirect.redirectregex.regex=^https://logs\\.sellerdale\\.com/?$$"
+      - "traefik.http.middlewares.logs-ui-redirect.redirectregex.replacement=https://logs.sellerdale.com/select/vmui/"
+      - "traefik.http.services.logs.loadbalancer.server.port=9428"
+
+  vector:
+    image: timberio/vector:0.63.0-alpine
+    networks:
+    - default
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+    - TZ=Europe/London
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - /mnt/docker/victorialogs/vector/vector.yaml:/etc/vector/vector.yaml:ro
+    - /mnt/docker/victorialogs/vector/data:/var/lib/vector
+    deploy:
+      mode: global
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 60s
+      placement:
+        constraints:
+        - node.role == manager

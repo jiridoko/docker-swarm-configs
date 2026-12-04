@@ -115,6 +115,7 @@ services:
       - "traefik.docker.network=traefik_traefik"
     environment:
       - GF_RENDERING_RENDERER_TOKEN__FILE=/run/secrets/grafana_renderer_token
+      - GF_PLUGINS_PREINSTALL=victoriametrics-logs-datasource
     secrets:
       - grafana_renderer_token
     volumes:
