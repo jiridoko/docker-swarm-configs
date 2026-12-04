@@ -23,6 +23,10 @@ services:
     - "-retention.maxDiskSpaceUsageBytes=20GiB"
     - "-memory.allowedPercent=20"
     - "-journald.useRemoteIP=true"
+    # Every uploader adds hostname=<inventory name> (extra_fields in the upload URL); use it instead of
+    # journald's own _HOSTNAME/_MACHINE_ID so {hostname=...} works the same for all sources.
+    - "-journald.streamFields=hostname,_SYSTEMD_UNIT"
+    - "-journald.ignoreFields=_HOSTNAME,_MACHINE_ID"
     # UDP listeners: index 0 = :514 (generic syslog), index 1 = :5514 (ESPHome)
     - "-syslog.listenAddr.udp=:514"
     - "-syslog.listenAddr.udp=:5514"
