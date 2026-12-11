@@ -5,7 +5,7 @@ version: "3.8"
 # Ingest ports are published in host mode so the sender's real IP is kept:
 #   9428/tcp  HTTP API: journald (systemd-journal-upload), Vector, UI
 #   514/udp+tcp  syslog (barney, network gear, octopi printer logs)  -> source=syslog
-#   5514/udp     syslog from ESPHome devices (IoT VLAN, lisa 10.85.240.2) -> source=esphome
+# ESPHome device logs come from esphome-log-streamer (native API, source=esphome-api) via /insert/jsonline.
 
 networks:
   traefik_traefik:
@@ -27,16 +27,10 @@ services:
     # journald's own _HOSTNAME/_MACHINE_ID so {hostname=...} works the same for all sources.
     - "-journald.streamFields=hostname,_SYSTEMD_UNIT"
     - "-journald.ignoreFields=_HOSTNAME,_MACHINE_ID"
-    # UDP listeners: index 0 = :514 (generic syslog), index 1 = :5514 (ESPHome)
     - "-syslog.listenAddr.udp=:514"
-    - "-syslog.listenAddr.udp=:5514"
-    - "-syslog.useRemoteIP.udp=true"
     - "-syslog.useRemoteIP.udp=true"
     - "-syslog.extraFields.udp={\"source\":\"syslog\"}"
-    - "-syslog.extraFields.udp={\"source\":\"esphome\"}"
     - "-syslog.useLocalTimestamp.udp=false"
-    - "-syslog.useLocalTimestamp.udp=true"
-    - "-syslog.decolorizeFields.udp=[\"_msg\"]"
     - "-syslog.decolorizeFields.udp=[\"_msg\"]"
     - "-syslog.listenAddr.tcp=:514"
     - "-syslog.useRemoteIP.tcp=true"
@@ -56,10 +50,6 @@ services:
     - target: 514
       published: 514
       protocol: tcp
-      mode: host
-    - target: 5514
-      published: 5514
-      protocol: udp
       mode: host
     volumes:
     - /mnt/docker/victorialogs/data:/vlogs
