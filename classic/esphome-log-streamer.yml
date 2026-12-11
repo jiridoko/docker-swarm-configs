@@ -1,0 +1,32 @@
+version: "3.8"
+
+# ESPHome log streamer: reads logs from every ESPHome device over the native API (port 6053)
+# and sends them to VictoriaLogs (source=esphome-api). Code: github.com/jiridoko/esphome-log-streamer
+# Host networking: mDNS discovery on the IoT VLAN (enp2s0) and Prometheus metrics on :9842.
+# Config: /mnt/docker/esphome-log-streamer/config/config.yaml (installed by esphome-log-streamer.sh
+# from the repo's config/sellerdale.yaml; reloaded automatically when it changes).
+# Stop it quickly: docker service scale esphome-log-streamer_esphome-log-streamer=0
+
+networks:
+  hostnet:
+    external: true
+    name: "host"
+
+services:
+  esphome-log-streamer:
+    image: esphome-log-streamer:latest
+    networks:
+      hostnet: {}
+    environment:
+    - TZ=Europe/London
+    volumes:
+    - /mnt/docker/esphome-log-streamer/config:/config:ro
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+        window: 60s
+      placement:
+        constraints:
+        - node.role == manager
