@@ -19,7 +19,7 @@ services:
     - traefik_traefik
     command:
     - "-storageDataPath=/vlogs"
-    - "-retentionPeriod=4d"
+    - "-retentionPeriod=90d"
     - "-retention.maxDiskSpaceUsageBytes=20GiB"
     - "-memory.allowedPercent=20"
     - "-journald.useRemoteIP=true"
