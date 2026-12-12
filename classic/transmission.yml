@@ -9,7 +9,7 @@ services:
     networks:
     - default
     - traefik_traefik
-    image: linuxserver/transmission:4.0.6
+    image: linuxserver/transmission:4.1.4
     #container_name: transmission
     environment:
     - PUID=9000
