@@ -1,0 +1,41 @@
+version: "3.8"
+
+# Long-term metrics store (100 years). Prometheus remote_writes ONLY series with label longterm="true"
+# (made by recording rules in /mnt/docker/prometheus/rules/longterm.yml), so this stays tiny.
+# UI: https://victoriametrics.sellerdale.com/vmui/   Grafana data source "VictoriaMetrics (long-term)".
+# No published ports: Prometheus and Grafana reach it on traefik_traefik as victoriametrics_victoriametrics:8428.
+
+networks:
+  traefik_traefik:
+    external: true
+
+services:
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.158.0
+    networks:
+    - traefik_traefik
+    command:
+    - "-storageDataPath=/storage"
+    - "-retentionPeriod=100y"
+    - "-memory.allowedPercent=10"
+    environment:
+    - TZ=Europe/London
+    volumes:
+    - /mnt/docker/victoriametrics/data:/storage
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 60s
+      placement:
+        constraints:
+        - node.role == manager
+      labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik_traefik"
+      - "traefik.http.routers.victoriametrics.rule=Host(`victoriametrics.sellerdale.com`)"
+      - "traefik.http.routers.victoriametrics.entrypoints=https"
+      - "traefik.http.routers.victoriametrics.tls=true"
+      - "traefik.http.routers.victoriametrics.tls.certresolver=resolver"
+      - "traefik.http.services.victoriametrics.loadbalancer.server.port=8428"
