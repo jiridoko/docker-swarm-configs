@@ -4,7 +4,7 @@ version: "3.8"
 # Web UI: https://logs.sellerdale.com (built-in vmui), Grafana data source "VictoriaLogs".
 # Ingest ports are published in host mode so the sender's real IP is kept:
 #   9428/tcp  HTTP API: journald (systemd-journal-upload), Vector, UI
-#   514/udp+tcp  syslog (barney, network gear, octopi printer logs)  -> source=syslog
+#   514/udp+tcp  syslog (barney, network gear, hypercube-pi printer logs)  -> source=syslog
 # ESPHome device logs come from esphome-log-streamer (native API, source=esphome-api) via /insert/jsonline.
 
 networks:
