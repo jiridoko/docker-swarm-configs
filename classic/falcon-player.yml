@@ -16,7 +16,7 @@ services:
       - TZ=Europe/London
     deploy:
       restart_policy:
-        condition: on-failure
+        condition: any
         delay: 5s
         window: 60s
       labels:
