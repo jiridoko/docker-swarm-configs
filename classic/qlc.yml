@@ -1,0 +1,32 @@
+version: "3.8"
+
+networks:
+  traefik_traefik:
+    external: true
+
+services:
+  qlc:
+    image: averyout48/qlc-plus-docker:latest
+    entrypoint: ["qlcplus", "-w", "-p"]
+    networks:
+      - default
+      - traefik_traefik
+    volumes:
+      - /mnt/docker/qlc/projects:/config
+      - /mnt/docker/qlc/settings:/root/.qlcplus
+    environment:
+      - TZ=Europe/London
+      - QT_QPA_PLATFORM=offscreen
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik_traefik"
+        - "traefik.http.routers.qlc.rule=Host(`qlc.sellerdale.com`)"
+        - "traefik.http.routers.qlc.entrypoints=https"
+        - "traefik.http.routers.qlc.tls=true"
+        - "traefik.http.routers.qlc.tls.certresolver=resolver"
+        - "traefik.http.services.qlc.loadbalancer.server.port=9999"

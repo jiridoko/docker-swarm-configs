@@ -1,0 +1,29 @@
+version: "3.8"
+
+networks:
+  traefik_traefik:
+    external: true
+
+services:
+  hyperion:
+    image: foorschtbar/hyperion:latest
+    networks:
+      - default
+      - traefik_traefik
+    volumes:
+      - /mnt/docker/hyperion:/root/.hyperion
+    environment:
+      - TZ=Europe/London
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik_traefik"
+        - "traefik.http.routers.hyperion.rule=Host(`hyperion.sellerdale.com`)"
+        - "traefik.http.routers.hyperion.entrypoints=https"
+        - "traefik.http.routers.hyperion.tls=true"
+        - "traefik.http.routers.hyperion.tls.certresolver=resolver"
+        - "traefik.http.services.hyperion.loadbalancer.server.port=8090"
