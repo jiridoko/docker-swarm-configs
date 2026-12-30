@@ -87,6 +87,12 @@ access_control:
         - 'trusted_lan_vpn'
       subject:
         - 'user:jiri'
+    - domain: '*.sellerdale.com'
+      policy: 'two_factor'
+      networks:
+        - 'trusted_lan_vpn'
+      subject:
+        - 'user:jiri'
 CFG
 sudo chmod 0600 /mnt/docker/authelia/configuration.yml
 
