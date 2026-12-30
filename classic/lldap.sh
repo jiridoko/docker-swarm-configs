@@ -146,8 +146,8 @@ ensure_user(
     ["lldap_admin", "admins", "torrents", "monitoring", "ha_admins"],
     initial_pw=jiri_pw,
 )
-ensure_user("lenka", "lenka@sellerdale.local", "Lenka", "Lenka", "", ["ha_admins"])
-ensure_user("lizzie", "lizzie@lizziedokoupil.com", "Lizzie Dokoupil", "Lizzie", "Dokoupil", ["ha_users"])
-ensure_user("ben", "ben@sellerdale.local", "Ben", "Ben", "", ["ha_users"])
+ensure_user("lenka", "lenka@dokoupilova.eu", "Lenka", "Lenka", "", ["ha_admins"])
+ensure_user("lizzie", "lizziedokoupil@gmail.com", "Lizzie Dokoupil", "Lizzie", "Dokoupil", ["ha_users"])
+ensure_user("ben", "benny.wood64@gmail.com", "Ben", "Ben", "", ["ha_users"])
 print("LLDAP bootstrap check complete.")
 PY
