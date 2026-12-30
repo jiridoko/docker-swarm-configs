@@ -16,7 +16,7 @@ services:
     environment:
       - TZ=Europe/London
       - TRAEFIK_API=http://traefik_traefik:8080
-      - EXCLUDE_HOSTS=homepage.sellerdale.com
+      - EXCLUDE_HOSTS=homepage.sellerdale.com,auth.sellerdale.com
     deploy:
       restart_policy:
         condition: on-failure

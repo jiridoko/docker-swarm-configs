@@ -1,0 +1,50 @@
+version: "3.8"
+
+networks:
+  traefik_traefik:
+    external: true
+
+secrets:
+  authelia_jwt_secret:
+    external: true
+  authelia_session_secret:
+    external: true
+  authelia_storage_encryption_key:
+    external: true
+  authelia_gmail:
+    external: true
+    name: ${AUTHELIA_GMAIL_SECRET}
+
+services:
+  authelia:
+    image: authelia/authelia:4.39
+    networks:
+      - default
+      - traefik_traefik
+    volumes:
+      - /mnt/docker/authelia:/config
+    secrets:
+      - authelia_jwt_secret
+      - authelia_session_secret
+      - authelia_storage_encryption_key
+      - authelia_gmail
+    environment:
+      - TZ=Europe/London
+      - AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=/run/secrets/authelia_jwt_secret
+      - AUTHELIA_SESSION_SECRET_FILE=/run/secrets/authelia_session_secret
+      - AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=/run/secrets/authelia_storage_encryption_key
+      - AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE=/run/secrets/authelia_gmail
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik_traefik"
+        - "traefik.http.routers.authelia.rule=Host(`auth.sellerdale.com`)"
+        - "traefik.http.routers.authelia.entrypoints=https"
+        - "traefik.http.routers.authelia.tls=true"
+        - "traefik.http.routers.authelia.tls.certresolver=resolver"
+        - "traefik.http.routers.authelia.middlewares=lan-vpn-only@file"
+        - "traefik.http.services.authelia.loadbalancer.server.port=9091"
