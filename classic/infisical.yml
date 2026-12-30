@@ -30,6 +30,7 @@ services:
       - "traefik.http.routers.infisical.entrypoints=https"
       - "traefik.http.routers.infisical.tls=true"
       - "traefik.http.routers.infisical.tls.certresolver=resolver"
+      - "traefik.http.routers.infisical.middlewares=lan-vpn-only@file"
       - "traefik.http.services.infisical.loadbalancer.server.port=8080"
 
   db:

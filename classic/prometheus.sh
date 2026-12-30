@@ -25,6 +25,10 @@ if ! docker secret inspect grafana_renderer_token >/dev/null 2>&1; then
 	openssl rand -hex 32 | tr -d '\n' | docker secret create grafana_renderer_token - >/dev/null
 fi
 
+if ! docker secret inspect grafana_oidc_client_secret >/dev/null 2>&1; then
+	sudo cat /mnt/docker/lldap/.breakglass/grafana_oidc_client_secret | docker secret create grafana_oidc_client_secret - >/dev/null
+fi
+
 docker stack deploy prometheus -c prometheus.yml --prune
 
 # Remove superseded versions (in-use ones are refused by docker; a later run removes them).

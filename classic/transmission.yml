@@ -26,7 +26,6 @@ services:
     - /mnt/torrent:/downloads
     - /mnt/torrent/watch:/watch
     ports:
-    - 9091:9091
     - 51413:51413
     - 51413:51413/udp
     deploy:
@@ -35,6 +34,7 @@ services:
       - "traefik.http.routers.transmission.entrypoints=https"
       - "traefik.http.routers.transmission.tls=true"
       - "traefik.http.routers.transmission.tls.certresolver=resolver"
+      - "traefik.http.routers.transmission.middlewares=lan-vpn-only@file,authelia@file"
       - "traefik.http.services.transmission.loadbalancer.server.port=9091"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"

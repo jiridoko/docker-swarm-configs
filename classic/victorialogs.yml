@@ -69,7 +69,7 @@ services:
       - "traefik.http.routers.logs.entrypoints=https"
       - "traefik.http.routers.logs.tls=true"
       - "traefik.http.routers.logs.tls.certresolver=resolver"
-      - "traefik.http.routers.logs.middlewares=logs-ui-redirect"
+      - "traefik.http.routers.logs.middlewares=lan-vpn-only@file,authelia@file,logs-ui-redirect@swarm"
       - "traefik.http.middlewares.logs-ui-redirect.redirectregex.regex=^https://logs\\.sellerdale\\.com/?$$"
       - "traefik.http.middlewares.logs-ui-redirect.redirectregex.replacement=https://logs.sellerdale.com/select/vmui/"
       - "traefik.http.services.logs.loadbalancer.server.port=9428"

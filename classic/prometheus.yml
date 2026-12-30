@@ -17,6 +17,9 @@ secrets:
   grafana_renderer_token:        # random, generated once, shared by grafana + renderer only
     external: true
     name: grafana_renderer_token
+  grafana_oidc_client_secret:    # shared OIDC client secret with Authelia (created by authelia.sh / prometheus.sh)
+    external: true
+    name: grafana_oidc_client_secret
 
 services:
   prometheus:
@@ -39,6 +42,7 @@ services:
       - "traefik.http.routers.prometheus.entrypoints=https"
       - "traefik.http.routers.prometheus.tls=true"
       - "traefik.http.routers.prometheus.tls.certresolver=resolver"
+      - "traefik.http.routers.prometheus.middlewares=lan-vpn-only@file,authelia@file"
       - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"
@@ -76,6 +80,7 @@ services:
       - "traefik.http.routers.alertmanager.entrypoints=https"
       - "traefik.http.routers.alertmanager.tls=true"
       - "traefik.http.routers.alertmanager.tls.certresolver=resolver"
+      - "traefik.http.routers.alertmanager.middlewares=lan-vpn-only@file,authelia@file"
       - "traefik.http.services.alertmanager.loadbalancer.server.port=9093"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"
@@ -110,14 +115,17 @@ services:
       - "traefik.http.routers.grafana.entrypoints=https"
       - "traefik.http.routers.grafana.tls=true"
       - "traefik.http.routers.grafana.tls.certresolver=resolver"
+      - "traefik.http.routers.grafana.middlewares=lan-vpn-only@file"
       - "traefik.http.services.grafana.loadbalancer.server.port=3000"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"
     environment:
       - GF_RENDERING_RENDERER_TOKEN__FILE=/run/secrets/grafana_renderer_token
+      - GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET__FILE=/run/secrets/grafana_oidc_client_secret
       - GF_PLUGINS_PREINSTALL=victoriametrics-logs-datasource
     secrets:
       - grafana_renderer_token
+      - grafana_oidc_client_secret
     volumes:
       - /mnt/docker/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
       - /mnt/docker/grafana/data:/var/lib/grafana
@@ -147,6 +155,7 @@ services:
       - "traefik.http.routers.grafana-image-renderer.entrypoints=https"
       - "traefik.http.routers.grafana-image-renderer.tls=true"
       - "traefik.http.routers.grafana-image-renderer.tls.certresolver=resolver"
+      - "traefik.http.routers.grafana-image-renderer.middlewares=lan-vpn-only@file,authelia@file"
       - "traefik.http.services.grafana-image-renderer.loadbalancer.server.port=8081"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"

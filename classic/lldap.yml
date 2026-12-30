@@ -1,0 +1,59 @@
+version: "3.8"
+
+networks:
+  traefik_traefik:
+    external: true
+  authelia_net:
+    external: true
+
+secrets:
+  lldap_jwt_secret:
+    external: true
+  lldap_key_seed:
+    external: true
+  lldap_admin_password:
+    external: true
+
+services:
+  lldap:
+    image: lldap/lldap:stable
+    networks:
+      - default
+      - traefik_traefik
+      - authelia_net
+    volumes:
+      - /mnt/docker/lldap:/data
+    secrets:
+      - lldap_jwt_secret
+      - lldap_key_seed
+      - lldap_admin_password
+    environment:
+      - TZ=Europe/London
+      - UID=0
+      - GID=0
+      - LLDAP_HTTP_URL=https://users.sellerdale.com
+      - LLDAP_LDAP_BASE_DN=dc=sellerdale,dc=com
+      - LLDAP_LDAP_USER_DN=admin
+      - LLDAP_LDAP_USER_EMAIL=admin@sellerdale.com
+      - LLDAP_JWT_SECRET_FILE=/run/secrets/lldap_jwt_secret
+      - LLDAP_KEY_SEED_FILE=/run/secrets/lldap_key_seed
+      - LLDAP_LDAP_USER_PASS_FILE=/run/secrets/lldap_admin_password
+      - LLDAP_FORCE_LDAP_USER_PASS_RESET=always
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik_traefik"
+        - "traefik.http.routers.lldap.rule=Host(`users.sellerdale.com`)"
+        - "traefik.http.routers.lldap.entrypoints=https"
+        - "traefik.http.routers.lldap.tls=true"
+        - "traefik.http.routers.lldap.tls.certresolver=resolver"
+        - "traefik.http.routers.lldap.middlewares=lan-vpn-only@file,authelia@file"
+        - "traefik.http.services.lldap.loadbalancer.server.port=17170"

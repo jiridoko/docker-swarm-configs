@@ -38,4 +38,5 @@ services:
       - "traefik.http.routers.victoriametrics.entrypoints=https"
       - "traefik.http.routers.victoriametrics.tls=true"
       - "traefik.http.routers.victoriametrics.tls.certresolver=resolver"
+      - "traefik.http.routers.victoriametrics.middlewares=lan-vpn-only@file,authelia@file"
       - "traefik.http.services.victoriametrics.loadbalancer.server.port=8428"
