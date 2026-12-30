@@ -203,6 +203,7 @@ access_control:
         - 'a10.sellerdale.com'
         - 'hypercube.sellerdale.com'
         - 'panel.sellerdale.com'
+        - 'dvr.sellerdale.com'
         - '*.sellerdale.com'
       policy: 'two_factor'
       networks:

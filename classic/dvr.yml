@@ -1,0 +1,30 @@
+version: "3.8"
+
+networks:
+  traefik_traefik:
+    external: true
+
+services:
+  dvr:
+    image: ghcr.io/jiridoko/hdhomerun-pruner:latest
+    user: "9000:9000"
+    networks:
+      - default
+      - traefik_traefik
+    environment:
+      - TZ=Europe/London
+      - HDHOMERUN_URL=http://hdhomerun4.sellerdale.com
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=traefik_traefik"
+        - "traefik.http.routers.dvr.rule=Host(`dvr.sellerdale.com`)"
+        - "traefik.http.routers.dvr.entrypoints=https"
+        - "traefik.http.routers.dvr.tls=true"
+        - "traefik.http.routers.dvr.tls.certresolver=resolver"
+        - "traefik.http.routers.dvr.middlewares=lan-vpn-only@file,authelia@file"
+        - "traefik.http.services.dvr.loadbalancer.server.port=8000"
