@@ -25,6 +25,8 @@ totp:
 webauthn:
   disable: false
   enable_passkey_login: true
+  experimental_enable_passkey_uv_two_factors: true
+  experimental_enable_passkey_upgrade: true
   display_name: 'Sellerdale'
   attestation_conveyance_preference: 'none'
   timeout: '60s'
@@ -81,13 +83,9 @@ definitions:
 access_control:
   default_policy: 'deny'
   rules:
-    - domain: 'opencode.sellerdale.com'
-      policy: 'one_factor'
-      networks:
-        - 'trusted_lan_vpn'
-      subject:
-        - 'user:jiri'
-    - domain: '*.sellerdale.com'
+    - domain:
+        - 'opencode.sellerdale.com'
+        - '*.sellerdale.com'
       policy: 'two_factor'
       networks:
         - 'trusted_lan_vpn'
