@@ -12,6 +12,8 @@ if [ "${1:-}" = "--breakglass" ]; then
 fi
 
 sudo install -d -m 0700 -o root -g root /mnt/docker/authelia
+# redis:7-alpine runs as uid/gid 999; its /data is the bind-mounted AOF directory.
+sudo install -d -m 0700 -o 999 -g 999 /mnt/docker/authelia/redis
 sudo install -d -m 0700 -o root -g root /mnt/docker/lldap/.breakglass
 
 if ! docker network inspect authelia_net >/dev/null 2>&1; then
@@ -99,19 +101,23 @@ session:
   name: 'authelia_session'
   same_site: 'lax'
   inactivity: '7d'
-  expiration: '12h'
+  expiration: '24h'
   remember_me: '30d'
   cookies:
     - domain: 'sellerdale.com'
       authelia_url: 'https://auth.sellerdale.com'
       default_redirection_url: 'https://homepage.sellerdale.com'
+  redis:
+    host: 'redis'
+    port: 6379
 
 storage:
   local:
     path: '/config/db.sqlite3'
 
 notifier:
-  disable_startup_check: false
+  # SMTP/WAN must not be able to crash Authelia during a host boot.
+  disable_startup_check: true
   smtp:
     address: 'submission://smtp.gmail.com:587'
     identifier: 'auth.sellerdale.com'
@@ -324,6 +330,16 @@ fi
 
 if ! docker secret inspect authelia_ldap_password >/dev/null 2>&1; then
 	sudo cat /mnt/docker/lldap/.breakglass/authelia_ldap_password | docker secret create authelia_ldap_password - >/dev/null
+fi
+
+# Redis session-store password: persisted on disk so redeploys keep the same secret.
+REDIS_PASSWORD_FILE="/mnt/docker/lldap/.breakglass/authelia_redis_password"
+if ! sudo test -s "$REDIS_PASSWORD_FILE"; then
+	openssl rand -hex 32 | sudo tee "$REDIS_PASSWORD_FILE" >/dev/null
+	sudo chmod 0600 "$REDIS_PASSWORD_FILE"
+fi
+if ! docker secret inspect authelia_redis_password >/dev/null 2>&1; then
+	sudo cat "$REDIS_PASSWORD_FILE" | docker secret create authelia_redis_password - >/dev/null
 fi
 
 if ! AUTHELIA_GMAIL_SECRET="$(infisical_swarm_secret authelia_gmail /email GMAIL_APP_PASSWORD)"; then

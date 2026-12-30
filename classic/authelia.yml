@@ -19,6 +19,8 @@ secrets:
     external: true
   authelia_ldap_password:
     external: true
+  authelia_redis_password:
+    external: true
   authelia_gmail:
     external: true
     name: ${AUTHELIA_GMAIL_SECRET}
@@ -39,12 +41,14 @@ services:
       - authelia_oidc_hmac_secret
       - authelia_oidc_jwks_key
       - authelia_ldap_password
+      - authelia_redis_password
       - authelia_gmail
     environment:
       - TZ=Europe/London
       - X_AUTHELIA_CONFIG_FILTERS=template
       - AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=/run/secrets/authelia_jwt_secret
       - AUTHELIA_SESSION_SECRET_FILE=/run/secrets/authelia_session_secret
+      - AUTHELIA_SESSION_REDIS_PASSWORD_FILE=/run/secrets/authelia_redis_password
       - AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE=/run/secrets/authelia_storage_encryption_key
       - AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET_FILE=/run/secrets/authelia_oidc_hmac_secret
       - ${AUTHELIA_BACKEND_ENV}
@@ -68,3 +72,24 @@ services:
         - "traefik.http.routers.authelia.tls.certresolver=resolver"
         - "traefik.http.routers.authelia.middlewares=lan-vpn-only@file"
         - "traefik.http.services.authelia.loadbalancer.server.port=9091"
+
+  # Persistent session store. The in-memory fasthttp session provider corrupts
+  # session IDs under Go 1.24+ (unsafe zero-copy keys into recycled request
+  # buffers), which randomly signs users out; Redis serializes the key instead.
+  redis:
+    image: redis:7-alpine
+    command:
+      - sh
+      - -c
+      - 'exec redis-server --appendonly yes --requirepass "$$(cat /run/secrets/authelia_redis_password)"'
+    secrets:
+      - authelia_redis_password
+    volumes:
+      - /mnt/docker/authelia/redis:/data
+    networks:
+      - default
+    deploy:
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        window: 60s
