@@ -22,6 +22,7 @@ services:
       - "traefik.http.routers.jenkins.entrypoints=https"
       - "traefik.http.routers.jenkins.tls=true"
       - "traefik.http.routers.jenkins.tls.certresolver=resolver"
+      - "traefik.http.routers.jenkins.middlewares=lan-vpn-only@file"
       - "traefik.http.services.jenkins.loadbalancer.server.port=8080"
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_traefik"

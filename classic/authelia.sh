@@ -37,10 +37,24 @@ if ! docker secret inspect grafana_oidc_client_secret >/dev/null 2>&1; then
 fi
 GRAFANA_OIDC_HASH="$(sudo cat "$GRAFANA_HASH_FILE")"
 
-sudo python3 - "$AUTH_MODE" "$GRAFANA_OIDC_HASH" << 'PY'
+# Ensure Jenkins OIDC client secret & its PBKDF2 digest exist once
+JENKINS_SECRET_FILE="/mnt/docker/lldap/.breakglass/jenkins_oidc_client_secret"
+JENKINS_HASH_FILE="/mnt/docker/lldap/.breakglass/jenkins_oidc_client_secret.hash"
+if ! sudo test -s "$JENKINS_SECRET_FILE" || ! sudo test -s "$JENKINS_HASH_FILE"; then
+	raw_sec="$(openssl rand -hex 32)"
+	printf "%s" "$raw_sec" | sudo tee "$JENKINS_SECRET_FILE" >/dev/null
+	sudo chmod 0600 "$JENKINS_SECRET_FILE"
+	hash_line="$(docker run --rm authelia/authelia:4.39 authelia crypto hash generate pbkdf2 --variant sha512 --password "$raw_sec" | awk '/^Digest:/ {print $2}')"
+	printf "%s" "$hash_line" | sudo tee "$JENKINS_HASH_FILE" >/dev/null
+	sudo chmod 0600 "$JENKINS_HASH_FILE"
+	unset raw_sec hash_line
+fi
+JENKINS_OIDC_HASH="$(sudo cat "$JENKINS_HASH_FILE")"
+
+sudo python3 - "$AUTH_MODE" "$GRAFANA_OIDC_HASH" "$JENKINS_OIDC_HASH" << 'PY'
 import os, sys
 
-auth_mode, grafana_hash = sys.argv[1], sys.argv[2]
+auth_mode, grafana_hash, jenkins_hash = sys.argv[1], sys.argv[2], sys.argv[3]
 
 if auth_mode == "ldap":
     auth_backend = """authentication_backend:
@@ -239,6 +253,12 @@ identity_providers:
               - 'group:admins'
               - 'group:grafana_editors'
               - 'group:grafana_viewers'
+      jenkins_policy:
+        default_policy: 'deny'
+        rules:
+          - policy: 'two_factor'
+            subject:
+              - 'group:admins'
     clients:
       - client_id: 'homeassistant'
         client_name: 'Home Assistant'
@@ -272,6 +292,30 @@ identity_providers:
         pkce_challenge_method: 'S256'
         redirect_uris:
           - 'https://grafana.sellerdale.com/login/generic_oauth'
+        scopes:
+          - 'openid'
+          - 'profile'
+          - 'groups'
+          - 'email'
+        response_types:
+          - 'code'
+        grant_types:
+          - 'authorization_code'
+        access_token_signed_response_alg: 'none'
+        userinfo_signed_response_alg: 'none'
+        token_endpoint_auth_method: 'client_secret_basic'
+
+      - client_id: 'jenkins'
+        client_name: 'Jenkins'
+        client_secret: '{jenkins_hash}'
+        public: false
+        authorization_policy: 'jenkins_policy'
+        claims_policy: 'grafana'
+        consent_mode: 'implicit'
+        require_pkce: true
+        pkce_challenge_method: 'S256'
+        redirect_uris:
+          - 'https://jenkins.sellerdale.com/securityRealm/finishLogin'
         scopes:
           - 'openid'
           - 'profile'
