@@ -215,7 +215,6 @@ access_control:
         - 'shelly.sellerdale.com'
         - 'ebus.sellerdale.com'
         - 'a10.sellerdale.com'
-        - 'hypercube.sellerdale.com'
         - 'panel.sellerdale.com'
         - 'dvr.sellerdale.com'
         - '*.sellerdale.com'
